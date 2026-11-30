@@ -20,6 +20,25 @@ variable "subject_alternative_names" {
   default     = []
 }
 
+variable "key_algorithm" {
+  description = "Key algorithm for the ACM certificate (e.g. EC_prime256v1, EC_secp384r1, RSA_2048)"
+  type        = string
+  default     = "EC_prime256v1"
+
+  validation {
+    condition = contains([
+      "RSA_1024",
+      "RSA_2048",
+      "RSA_3072",
+      "RSA_4096",
+      "EC_prime256v1",
+      "EC_secp384r1",
+      "EC_secp521r1",
+    ], var.key_algorithm)
+    error_message = "key_algorithm must be a valid AWS ACM key algorithm (e.g. EC_prime256v1, EC_secp384r1, RSA_2048)."
+  }
+}
+
 variable "zone_id" {
   description = "Cloudflare Zone ID for DNS validation records"
   type        = string
