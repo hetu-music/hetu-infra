@@ -44,6 +44,7 @@ inputs = {
       origin_id                = "hetu-infra-pre"
       origin_domain_name       = get_env("PRE_ORIGIN_DOMAIN_NAME", "")
       acm_certificate_arn      = dependency.acm_wildcard.outputs.certificate_arn
+      minimum_protocol_version = "TLSv1.2_2025"
       cache_policy_id          = "CachingDisabled"
       origin_request_policy_id = "AllViewerExceptHostHeader"
     }
@@ -53,6 +54,7 @@ inputs = {
       origin_id                = "hetu-infra-www"
       origin_domain_name       = get_env("WWW_ORIGIN_DOMAIN_NAME", "")
       acm_certificate_arn      = dependency.acm_wildcard.outputs.certificate_arn
+      minimum_protocol_version = "TLSv1.2_2025"
       cache_policy_id          = "UseOriginCacheControlHeaders-QueryStrings" # Only caches when origin sends Cache-Control; includes query strings in cache key
       origin_request_policy_id = "AllViewer"
       geo_restriction = {

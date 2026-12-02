@@ -24,6 +24,7 @@ variable "distributions" {
     origin_domain_name       = string
     origin_path              = optional(string, "")
     acm_certificate_arn      = string
+    minimum_protocol_version = optional(string, "TLSv1.3_2025")
     grpc_enabled             = optional(bool, false)
     cache_policy_id          = optional(string, null)
     origin_request_policy_id = optional(string, null)
