@@ -3,16 +3,8 @@ include "root" {
 }
 
 # CloudFront distributions for pre.hetu-music.com and www.hetu-music.com.
-# ACM certificate is in stacks/aws/acm/wildcard; app-facing CNAME is in stacks/cloudflare/dns.
-
-dependency "acm_wildcard" {
-  config_path = "../acm/wildcard"
-
-  mock_outputs = {
-    certificate_arn = "arn:aws:acm:us-east-1:000000000000:certificate/00000000-0000-0000-0000-000000000000"
-  }
-  mock_outputs_allowed_terraform_commands = ["validate", "plan", "init"]
-}
+# us-east-1 wildcard ACM certificate is managed in the same state via modules/aws/acm;
+# app-facing CNAME is in stacks/cloudflare/dns.
 
 dependency "security_guard_function" {
   config_path = "../cloudfront-function/security-guard"
@@ -24,17 +16,26 @@ dependency "security_guard_function" {
 }
 
 terraform {
-  source = "../../../modules/aws/cloudfront"
+  source = "../../../modules//aws/cloudfront"
 }
 
 inputs = {
-  region = "ap-northeast-1"
-  name   = "hetu-infra"
+  name = "hetu-infra"
 
   tags = {
     Project     = "hetu-infra"
     Environment = "production"
     ManagedBy   = "hetu-infra"
+  }
+
+  certificates = {
+    "wildcard" = {
+      name                      = "hetu-infra-wildcard"
+      domain_name               = "hetu-music.com"
+      subject_alternative_names = ["*.hetu-music.com"]
+      key_algorithm             = "EC_secp384r1"
+      zone_id                   = get_env("CLOUDFLARE_ZONE_ID", "")
+    }
   }
 
   distributions = {
@@ -43,7 +44,7 @@ inputs = {
       aliases                  = ["pre.hetu-music.com"]
       origin_id                = "hetu-infra-pre"
       origin_domain_name       = get_env("PRE_ORIGIN_DOMAIN_NAME", "")
-      acm_certificate_arn      = dependency.acm_wildcard.outputs.certificate_arn
+      certificate_key          = "wildcard"
       minimum_protocol_version = "TLSv1.2_2025"
       cache_policy_id          = "CachingDisabled"
       origin_request_policy_id = "AllViewerExceptHostHeader"
@@ -53,7 +54,7 @@ inputs = {
       aliases                  = ["www.hetu-music.com"]
       origin_id                = "hetu-infra-www"
       origin_domain_name       = get_env("WWW_ORIGIN_DOMAIN_NAME", "")
-      acm_certificate_arn      = dependency.acm_wildcard.outputs.certificate_arn
+      certificate_key          = "wildcard"
       minimum_protocol_version = "TLSv1.2_2025"
       cache_policy_id          = "UseOriginCacheControlHeaders-QueryStrings" # Only caches when origin sends Cache-Control; includes query strings in cache key
       origin_request_policy_id = "AllViewer"

@@ -1,4 +1,5 @@
 resource "aws_acm_certificate" "this" {
+  region                    = var.region
   domain_name               = var.domain_name
   subject_alternative_names = var.subject_alternative_names
   validation_method         = "DNS"
@@ -37,7 +38,7 @@ resource "cloudflare_dns_record" "validation" {
 
   zone_id = var.zone_id
   name    = each.value.name
-  type    = each.value.type
+  type    = "CNAME"
   content = each.value.value
   ttl     = 60
   proxied = false
@@ -45,6 +46,11 @@ resource "cloudflare_dns_record" "validation" {
 }
 
 resource "aws_acm_certificate_validation" "this" {
+  region                  = var.region
   certificate_arn         = aws_acm_certificate.this.arn
   validation_record_fqdns = [for r in cloudflare_dns_record.validation : r.name]
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }

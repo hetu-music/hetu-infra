@@ -1,3 +1,8 @@
+output "certificate_arns" {
+  description = "Validated us-east-1 ACM certificate ARNs managed by this module"
+  value       = { for k, m in module.acm : k => m.certificate_arn }
+}
+
 output "distributions" {
   description = "Detailed configuration of provisioned CloudFront distributions — a cloudflare/dns stack reads domain_name from here for the app-facing CNAME"
   value = {

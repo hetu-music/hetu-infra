@@ -31,6 +31,20 @@ data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
   name = "Managed-AllViewerExceptHostHeader"
 }
 
+module "acm" {
+  source   = "../acm"
+  for_each = var.certificates
+
+  # CloudFront viewer certificates must reside in us-east-1.
+  region                    = "us-east-1"
+  name                      = coalesce(each.value.name, "${var.name}-${each.key}")
+  domain_name               = each.value.domain_name
+  subject_alternative_names = each.value.subject_alternative_names
+  key_algorithm             = each.value.key_algorithm
+  zone_id                   = each.value.zone_id
+  tags                      = merge(var.tags, each.value.tags)
+}
+
 resource "aws_cloudfront_distribution" "this" {
   for_each = var.distributions
 
@@ -91,7 +105,7 @@ resource "aws_cloudfront_distribution" "this" {
   }
 
   viewer_certificate {
-    acm_certificate_arn      = each.value.acm_certificate_arn
+    acm_certificate_arn      = module.acm[each.value.certificate_key].certificate_arn
     ssl_support_method       = "sni-only"
     minimum_protocol_version = each.value.minimum_protocol_version
   }

@@ -1,9 +1,11 @@
 # Latest AL2023 arm64 AMI from SSM Parameter Store
 data "aws_ssm_parameter" "al2023_arm64" {
-  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
+  region = var.region
+  name   = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
 }
 
 resource "aws_launch_template" "this" {
+  region        = var.region
   name_prefix   = "${var.name}-"
   image_id      = data.aws_ssm_parameter.al2023_arm64.value
   instance_type = var.instance_type
@@ -44,6 +46,7 @@ locals {
 }
 
 resource "aws_autoscaling_group" "this" {
+  region              = var.region
   name                = "${var.name}-asg"
   vpc_zone_identifier = var.subnet_ids
   min_size            = var.min_size
