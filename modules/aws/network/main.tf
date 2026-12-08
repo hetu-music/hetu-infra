@@ -5,6 +5,7 @@ locals {
 }
 
 resource "aws_vpc" "this" {
+  region               = var.region
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
@@ -13,6 +14,7 @@ resource "aws_vpc" "this" {
 }
 
 resource "aws_internet_gateway" "this" {
+  region = var.region
   vpc_id = aws_vpc.this.id
   tags   = merge(var.tags, { Name = "${var.name}-igw" })
 }
@@ -20,6 +22,7 @@ resource "aws_internet_gateway" "this" {
 resource "aws_subnet" "this" {
   for_each = var.subnets
 
+  region                  = var.region
   vpc_id                  = aws_vpc.this.id
   cidr_block              = each.value.cidr_block
   availability_zone       = each.value.az
@@ -34,12 +37,14 @@ resource "aws_subnet" "this" {
 # NAT Gateways: one per public subnet/AZ
 resource "aws_eip" "nat" {
   for_each = local.public_subnets
+  region   = var.region
   domain   = "vpc"
   tags     = merge(var.tags, { Name = "${var.name}-nat-${each.key}" })
 }
 
 resource "aws_nat_gateway" "this" {
   for_each      = local.public_subnets
+  region        = var.region
   allocation_id = aws_eip.nat[each.key].id
   subnet_id     = aws_subnet.this[each.key].id
   tags          = merge(var.tags, { Name = "${var.name}-nat-${each.key}" })
@@ -54,11 +59,13 @@ locals {
 # Route tables
 
 resource "aws_route_table" "public" {
+  region = var.region
   vpc_id = aws_vpc.this.id
   tags   = merge(var.tags, { Name = "${var.name}-public-rt" })
 }
 
 resource "aws_route" "public_igw" {
+  region                 = var.region
   route_table_id         = aws_route_table.public.id
   destination_cidr_block = "0.0.0.0/0"
   gateway_id             = aws_internet_gateway.this.id
@@ -66,6 +73,7 @@ resource "aws_route" "public_igw" {
 
 resource "aws_route_table_association" "public" {
   for_each       = local.public_subnets
+  region         = var.region
   subnet_id      = aws_subnet.this[each.key].id
   route_table_id = aws_route_table.public.id
 }
@@ -73,12 +81,14 @@ resource "aws_route_table_association" "public" {
 # App tier: route 0.0.0.0/0 through the NAT Gateway in the same AZ
 resource "aws_route_table" "app" {
   for_each = local.app_subnets
+  region   = var.region
   vpc_id   = aws_vpc.this.id
   tags     = merge(var.tags, { Name = "${var.name}-app-rt-${each.key}" })
 }
 
 resource "aws_route" "app_nat" {
   for_each               = local.app_subnets
+  region                 = var.region
   route_table_id         = aws_route_table.app[each.key].id
   destination_cidr_block = "0.0.0.0/0"
   nat_gateway_id         = local.nat_by_az[each.value.az]
@@ -86,24 +96,28 @@ resource "aws_route" "app_nat" {
 
 resource "aws_route_table_association" "app" {
   for_each       = local.app_subnets
+  region         = var.region
   subnet_id      = aws_subnet.this[each.key].id
   route_table_id = aws_route_table.app[each.key].id
 }
 
 # Data tier: isolated route table without internet access
 resource "aws_route_table" "data" {
+  region = var.region
   vpc_id = aws_vpc.this.id
   tags   = merge(var.tags, { Name = "${var.name}-data-rt" })
 }
 
 resource "aws_route_table_association" "data" {
   for_each       = local.data_subnets
+  region         = var.region
   subnet_id      = aws_subnet.this[each.key].id
   route_table_id = aws_route_table.data.id
 }
 
 # Security groups: alb -> app -> data
 resource "aws_security_group" "alb" {
+  region      = var.region
   name        = "${var.name}-alb-sg"
   description = "ALB: public HTTPS/HTTP ingress"
   vpc_id      = aws_vpc.this.id
@@ -135,6 +149,7 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_security_group" "app" {
+  region      = var.region
   name        = "${var.name}-app-sg"
   description = "EC2 app tier: only reachable from the ALB, on the app port"
   vpc_id      = aws_vpc.this.id
@@ -158,6 +173,7 @@ resource "aws_security_group" "app" {
 }
 
 resource "aws_security_group" "data" {
+  region      = var.region
   name        = "${var.name}-data-sg"
   description = "RDS: only reachable from the app tier on 5432. No egress - RDS never needs it."
   vpc_id      = aws_vpc.this.id

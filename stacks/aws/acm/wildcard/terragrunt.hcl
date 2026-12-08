@@ -2,7 +2,12 @@ include "root" {
   path = find_in_parent_folders("root.hcl")
 }
 
-# Wildcard ACM certificate for hetu-music.com and *.hetu-music.com in us-east-1 (required for CloudFront).
+# Deprecated: wildcard certificate is now managed inside stacks/aws/cloudfront.
+# Kept excluded from CI plan/apply only for local `terragrunt destroy` cleanup, then remove this directory.
+exclude {
+  if      = true
+  actions = ["plan", "apply"]
+}
 
 terraform {
   source = "../../../../modules/aws/acm"

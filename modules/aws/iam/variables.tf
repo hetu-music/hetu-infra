@@ -1,7 +1,6 @@
 variable "region" {
-  description = "The AWS region to deploy into"
+  description = "The AWS region used to scope regional resource ARNs in IAM policies"
   type        = string
-  default     = "ap-northeast-1"
 }
 
 variable "name" {

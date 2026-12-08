@@ -7,7 +7,6 @@ terraform {
 }
 
 inputs = {
-  region        = "us-east-1"
   function_name = "security-guard"
   comment       = "Edge security inspection (blocked paths, scanners, bad methods)"
   runtime       = "cloudfront-js-2.0"

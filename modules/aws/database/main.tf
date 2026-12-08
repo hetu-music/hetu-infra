@@ -1,10 +1,12 @@
 resource "aws_db_subnet_group" "this" {
+  region     = var.region
   name       = "${var.name}-db"
   subnet_ids = var.subnet_ids
   tags       = merge(var.tags, { Name = "${var.name}-db" })
 }
 
 resource "aws_db_parameter_group" "this" {
+  region = var.region
   name   = "${var.name}-postgres${var.engine_version}"
   family = "postgres${var.engine_version}"
 
@@ -12,6 +14,7 @@ resource "aws_db_parameter_group" "this" {
 }
 
 resource "aws_db_instance" "this" {
+  region         = var.region
   identifier     = var.name
   engine         = "postgres"
   engine_version = var.engine_version
@@ -48,6 +51,7 @@ resource "aws_db_instance" "this" {
 
 # Automatic password rotation for RDS master user secret
 resource "aws_secretsmanager_secret_rotation" "master_password" {
+  region    = var.region
   secret_id = aws_db_instance.this.master_user_secret[0].secret_arn
 
   rotation_rules {
