@@ -105,7 +105,7 @@ resource "aws_cloudfront_distribution" "this" {
   }
 
   viewer_certificate {
-    acm_certificate_arn      = each.value.certificate_key != null ? module.acm[each.value.certificate_key].certificate_arn : each.value.acm_certificate_arn
+    acm_certificate_arn      = module.acm[each.value.certificate_key].certificate_arn
     ssl_support_method       = "sni-only"
     minimum_protocol_version = each.value.minimum_protocol_version
   }

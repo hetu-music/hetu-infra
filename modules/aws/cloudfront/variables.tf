@@ -31,8 +31,7 @@ variable "distributions" {
     origin_id                = string
     origin_domain_name       = string
     origin_path              = optional(string, "")
-    certificate_key          = optional(string, null)
-    acm_certificate_arn      = optional(string, null)
+    certificate_key          = string
     minimum_protocol_version = optional(string, "TLSv1.3_2025")
     grpc_enabled             = optional(bool, false)
     cache_policy_id          = optional(string, null)
@@ -50,11 +49,7 @@ variable "distributions" {
   default = {}
 
   validation {
-    condition = alltrue([
-      for d in values(var.distributions) :
-      (d.certificate_key != null) != (d.acm_certificate_arn != null) &&
-      (d.certificate_key == null || contains(keys(var.certificates), d.certificate_key))
-    ])
-    error_message = "Each distribution must set exactly one of certificate_key (present in var.certificates) or acm_certificate_arn."
+    condition     = alltrue([for d in values(var.distributions) : contains(keys(var.certificates), d.certificate_key)])
+    error_message = "Each distribution's certificate_key must exist in var.certificates."
   }
 }
