@@ -38,7 +38,7 @@ variable "certificate" {
     name                      = optional(string)
     domain_name               = string
     subject_alternative_names = optional(list(string), [])
-    key_algorithm             = optional(string, "EC_prime256v1")
+    key_algorithm             = optional(string)
     zone_id                   = string
     tags                      = optional(map(string), {})
   })

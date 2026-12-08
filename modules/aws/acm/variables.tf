@@ -21,9 +21,10 @@ variable "subject_alternative_names" {
 }
 
 variable "key_algorithm" {
-  description = "Key algorithm for the ACM certificate (e.g. EC_prime256v1, EC_secp384r1, RSA_2048)"
+  description = "Key algorithm for the ACM certificate (e.g. EC_secp384r1, EC_prime256v1, RSA_2048)"
   type        = string
-  default     = "EC_prime256v1"
+  default     = "EC_secp384r1"
+  nullable    = false
 
   validation {
     condition = contains([
