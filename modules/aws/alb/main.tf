@@ -1,3 +1,16 @@
+module "acm" {
+  source = "../acm"
+  count  = var.certificate != null ? 1 : 0
+
+  region                    = var.region
+  name                      = coalesce(var.certificate.name, var.name)
+  domain_name               = var.certificate.domain_name
+  subject_alternative_names = var.certificate.subject_alternative_names
+  key_algorithm             = var.certificate.key_algorithm
+  zone_id                   = var.certificate.zone_id
+  tags                      = merge(var.tags, var.certificate.tags)
+}
+
 resource "aws_lb" "this" {
   region             = var.region
   name               = "${var.name}-alb"
@@ -38,7 +51,7 @@ resource "aws_lb_listener" "http" {
   protocol          = "HTTP"
 
   dynamic "default_action" {
-    for_each = var.certificate_arn == null ? [1] : []
+    for_each = var.certificate == null ? [1] : []
     content {
       type             = "forward"
       target_group_arn = aws_lb_target_group.app.arn
@@ -46,7 +59,7 @@ resource "aws_lb_listener" "http" {
   }
 
   dynamic "default_action" {
-    for_each = var.certificate_arn != null ? [1] : []
+    for_each = var.certificate != null ? [1] : []
     content {
       type = "redirect"
       redirect {
@@ -59,14 +72,14 @@ resource "aws_lb_listener" "http" {
 }
 
 resource "aws_lb_listener" "https" {
-  count = var.certificate_arn != null ? 1 : 0
+  count = var.certificate != null ? 1 : 0
 
   region            = var.region
   load_balancer_arn = aws_lb.this.arn
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
-  certificate_arn   = var.certificate_arn
+  certificate_arn   = module.acm[0].certificate_arn
 
   default_action {
     type             = "forward"

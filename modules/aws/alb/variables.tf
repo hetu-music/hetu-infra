@@ -32,10 +32,17 @@ variable "health_check_path" {
   default = "/"
 }
 
-variable "certificate_arn" {
-  description = "ACM certificate ARN for HTTPS listener. If null, only HTTP :80 is configured."
-  type        = string
-  default     = null
+variable "certificate" {
+  description = "ACM certificate managed alongside the ALB for the HTTPS :443 listener. If null, only HTTP :80 is configured."
+  type = object({
+    name                      = optional(string)
+    domain_name               = string
+    subject_alternative_names = optional(list(string), [])
+    key_algorithm             = optional(string, "EC_prime256v1")
+    zone_id                   = string
+    tags                      = optional(map(string), {})
+  })
+  default = null
 }
 
 variable "tags" {

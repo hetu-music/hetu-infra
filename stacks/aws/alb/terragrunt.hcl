@@ -19,7 +19,7 @@ dependency "network" {
 }
 
 terraform {
-  source = "../../../modules/aws/alb"
+  source = "../../../modules//aws/alb"
 }
 
 inputs = {
@@ -29,7 +29,12 @@ inputs = {
   public_subnet_ids = dependency.network.outputs.public_subnet_ids
   security_group_id = dependency.network.outputs.alb_security_group_id
 
-  # certificate_arn = dependency.acm.outputs.certificate_arn
+  certificate = {
+    name          = "hetu-infra-demo"
+    domain_name   = "aws.hetu-music.com"
+    key_algorithm = "EC_secp384r1"
+    zone_id       = get_env("CLOUDFLARE_ZONE_ID", "")
+  }
 
   tags = {
     Project     = "hetu-infra"
